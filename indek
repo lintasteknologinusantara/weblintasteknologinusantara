@@ -1,1 +1,1740 @@
-# weblintasteknologinusantara
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LTN WiFi - Portal Pelanggan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            ltn: {
+              red: '#EF3E23',
+              orange: '#F37021',
+              navy: '#1D3557',
+              dark: '#111111',
+              light: '#F8FAFC',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -5px rgba(29, 53, 87, 0.08)',
+            'card': '0 4px 20px -2px rgba(17, 17, 17, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    body { background-color: #E2E8F0; -webkit-tap-highlight-color: transparent; }
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="font-sans text-ltn-dark antialiased selection:bg-ltn-orange/20 selection:text-ltn-red">
+
+  <!-- Main Mobile WebView Shell -->
+  <div id="app-container" class="relative mx-auto min-h-screen max-w-md bg-slate-50 shadow-2xl overflow-x-hidden flex flex-col justify-between pb-8">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 glass-effect border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+      <!-- SVG Logo LTN + Gelombang WiFi -->
+      <div class="flex items-center">
+        <svg class="h-10 w-auto" viewBox="0 0 380 115" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo LTN Lintas Teknologi Nusantara">
+          <path d="M98 46C165 10 278 2 332 22C362 33 367 55 356 68C346 62 335 58 323 56C332 45 328 32 302 25C252 12 162 22 98 46Z" fill="#EF3E23"/>
+          <path d="M148 43C205 23 280 20 315 36C338 47 336 72 315 92H286C305 74 308 53 289 44C259 30 198 32 148 43Z" fill="#F37021"/>
+          <path d="M326 62C341 64 351 74 351 87" stroke="#1D3557" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M323 74C332 75 338 81 338 89" stroke="#1D3557" stroke-width="6.5" stroke-linecap="round"/>
+          <text x="18" y="88" fill="#111111" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-style="italic" font-size="64" letter-spacing="-2">LTN</text>
+          <text x="16" y="106" fill="#111111" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-style="italic" font-size="13.2" letter-spacing="1.1">LINTAS TEKNOLOGI NUSANTARA</text>
+        </svg>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="pullFromDashboardSheet(false)" id="sheets-sync-indicator" title="Klik untuk tarik data terbaru dari Spreadsheet" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 active:scale-95 transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Sync Sheet</span>
+        </button>
+        <span id="session-countdown-badge" class="hidden text-[10px] font-mono font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200" title="Auto-logout jika tidak ada aktivitas">
+          05:00
+        </span>
+        <button id="btn-logout" onclick="handleLogout()" title="Keluar / Ganti Akun Pelanggan" class="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-ltn-red transition active:scale-95">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== VIEW 1: DASHBOARD PELANGGAN ==================== -->
+    <main id="view-customer" class="px-4 pt-4 space-y-4 flex-1">
+
+      <!-- KOLOM SELAMAT DATANG + BLOK KHUSUS TAGIHAN BULAN BERJALAN -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ltn-navy via-[#24426b] to-ltn-dark text-white p-4 shadow-soft space-y-3.5">
+        <div class="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-ltn-orange/25 blur-2xl"></div>
+        <div class="pointer-events-none absolute -left-8 bottom-4 h-24 w-24 rounded-full bg-ltn-red/20 blur-2xl"></div>
+
+        <div class="relative flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-300 font-medium">Selamat datang,</p>
+            <h1 id="cust-greeting-name" class="font-display font-bold text-base tracking-tight truncate">-</h1>
+            <p id="cust-area-subtitle" class="text-[11px] text-slate-300 truncate mt-0.5">Wilayah: -</p>
+          </div>
+          <div class="flex flex-col items-end shrink-0 gap-1">
+            <span class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-emerald-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Aktif
+            </span>
+            <span id="cust-id-badge" class="text-[10px] font-mono font-bold bg-white/15 text-white px-2 py-0.5 rounded-md">-</span>
+          </div>
+        </div>
+
+        <div class="relative flex items-start gap-1.5 text-[11px] text-slate-200">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5"></i>
+          <span id="cust-header-address" class="leading-snug">-</span>
+        </div>
+
+        <!-- BLOK KHUSUS TAGIHAN BULAN BERJALAN -->
+        <div class="relative rounded-2xl bg-gradient-to-r from-white/15 via-white/10 to-ltn-orange/20 border border-amber-300/35 p-3.5 space-y-2 backdrop-blur-xs">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider text-amber-300 text-[10px]">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Tagihan Bulan Berjalan
+            </span>
+            <span id="billing-current-period-label" class="font-semibold text-white">Desember 2026</span>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-2">
+            <div>
+              <div id="hero-net-amount" class="font-display font-extrabold text-2xl text-white tracking-tight">Rp 0</div>
+              <div id="hero-discount-note" class="text-[10px] text-amber-200">Tarif Rp 0</div>
+            </div>
+            <span id="current-bill-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-ltn-red text-white shrink-0 shadow-sm">
+              Belum Bayar
+            </span>
+          </div>
+
+          <div id="arrears-summary-box" class="hidden rounded-xl bg-red-500/25 border border-red-300/40 px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <div class="text-[10px] text-red-100 leading-tight">
+              <span class="font-bold text-amber-300 block" id="arrears-count-label">Tunggakan &gt; 1 bulan</span>
+              <span>Akumulasi otomatis (sesuai snapshot Admin)</span>
+            </div>
+            <div id="arrears-total-amount" class="font-display font-extrabold text-sm text-amber-300 shrink-0">
+              Rp 0
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/15 text-[11px] text-slate-200 flex items-center justify-between gap-2">
+            <span>Jatuh tempo: <strong id="hero-due-date" class="text-amber-300">Tanggal 20 / Bulan</strong></span>
+            <span class="text-[10px] text-slate-300">Diisi oleh Admin</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAR TOMBOL MENU UTAMA -->
+      <section class="grid grid-cols-3 gap-2">
+        <button type="button" id="btn-menu-unpaid" onclick="switchCustomerMenu('unpaid')"
+          class="menu-btn relative flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-[11px] leading-tight transition active:scale-95">
+          <span id="unpaid-tab-badge" class="hidden absolute top-1 right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-ltn-red text-white font-display font-extrabold text-[9px] flex items-center justify-center">
+            0
+          </span>
+          <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          <span>Tagihan<br>Belum Bayar</span>
+        </button>
+
+        <button type="button" id="btn-menu-billing" onclick="switchCustomerMenu('billing')"
+          class="menu-btn flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-[11px] leading-tight transition active:scale-95">
+          <i data-lucide="receipt-text" class="w-4 h-4"></i>
+          <span>Rekapan<br>Tagihan</span>
+        </button>
+
+        <button type="button" id="btn-menu-profile" onclick="switchCustomerMenu('profile')"
+          class="menu-btn flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-[11px] leading-tight transition active:scale-95">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>Data<br>Pelanggan</span>
+        </button>
+      </section>
+
+      <!-- PANEL 1: TAGIHAN YANG BELUM DIBAYARKAN -->
+      <section id="panel-unpaid" class="hidden rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-card animate-fade-in space-y-3">
+        <div class="flex items-center gap-2.5 pb-2.5 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-red-50 text-ltn-red border border-red-100 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="font-display font-bold text-xs text-ltn-dark">Tagihan yang Belum Dibayarkan</h2>
+            <p class="text-[10px] text-slate-500">Rincian bulan tagihan tertunggak atau cicilan berjalan</p>
+          </div>
+        </div>
+
+        <div id="unpaid-bills-list" class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden bg-white"></div>
+
+        <!-- Kontak Bantuan Admin & Petugas Wilayah -->
+        <div id="post-login-contacts" class="pt-1 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-ltn-navy">Konfirmasi / Bantuan Pembayaran</span>
+            <span id="post-login-area-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              Wilayah: -
+            </span>
+          </div>
+          <div id="post-login-contacts-list" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: REKAPAN TAGIHAN / PEMBAYARAN -->
+      <section id="panel-billing" class="hidden rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-card animate-fade-in">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 id="billing-year-heading" class="font-display font-bold text-xs text-ltn-dark">Rekapan Pembayaran 2026</h2>
+          <div class="flex items-center gap-1.5">
+            <select id="billing-year-select" onchange="handleBillingYearChange()" class="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold text-ltn-navy outline-none">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+            <div id="summary-counter" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+              0/12 Lunas
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1.5 mb-1.5">
+          <button onclick="setMonthFilter('all')" id="filter-all" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-ltn-navy text-white transition shrink-0">
+            Semua (12)
+          </button>
+          <button onclick="setMonthFilter('paid')" id="filter-paid" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">
+            Lunas
+          </button>
+          <button onclick="setMonthFilter('unpaid')" id="filter-unpaid" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">
+            Belum Bayar
+          </button>
+        </div>
+
+        <div id="months-list" class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden bg-white"></div>
+      </section>
+
+      <!-- PANEL 3: DATA PELANGGAN -->
+      <section id="panel-profile" class="hidden rounded-3xl bg-gradient-to-b from-white via-slate-50/70 to-indigo-50/40 border border-indigo-200/70 p-4 shadow-soft animate-fade-in space-y-3.5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200/70">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ltn-red to-ltn-orange text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="font-display font-bold text-sm text-ltn-dark">Data Lengkap Pelanggan</h2>
+              <p class="text-[10px] text-indigo-600 font-medium">Sinkron langsung dari Tab "Pelanggan"</p>
+            </div>
+          </div>
+          <span id="cust-id-badge-profile" class="text-[11px] font-mono font-bold bg-gradient-to-r from-ltn-navy to-indigo-700 text-white px-2.5 py-1 rounded-lg shadow-xs">
+            -
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-white border border-indigo-200/80 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-indigo-600 font-semibold flex items-center gap-1">
+              <i data-lucide="user" class="w-3 h-3"></i> Nama Pelanggan
+            </span>
+            <span id="cust-name" class="font-bold text-ltn-dark mt-1 block truncate">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-sky-50 to-white border border-sky-200/80 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-sky-700 font-semibold flex items-center gap-1">
+              <i data-lucide="smartphone" class="w-3 h-3"></i> No. HP / Login
+            </span>
+            <span id="cust-phone" class="font-mono font-bold text-sky-950 mt-1 block truncate">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-violet-50 to-white border border-violet-200/80 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-violet-700 font-semibold flex items-center gap-1">
+              <i data-lucide="calendar-check" class="w-3 h-3"></i> Tgl Pemasangan
+            </span>
+            <span id="cust-install-date" class="font-semibold text-violet-950 mt-1 block">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-amber-50 to-white border border-amber-300/80 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-amber-700 font-semibold flex items-center gap-1">
+              <i data-lucide="clock" class="w-3 h-3"></i> Jatuh Tempo
+            </span>
+            <span id="cust-due-date" class="font-bold text-ltn-orange mt-1 block">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-cyan-50 to-white border border-cyan-200/80 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-cyan-800 font-semibold flex items-center gap-1">
+              <i data-lucide="wifi" class="w-3 h-3"></i> Paket Layanan
+            </span>
+            <span id="cust-package" class="font-bold text-ltn-navy mt-1 block truncate">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-slate-100 to-white border border-slate-200 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-slate-600 font-semibold flex items-center gap-1">
+              <i data-lucide="tag" class="w-3 h-3"></i> Nominal Dasar
+            </span>
+            <span id="cust-base-price" class="font-bold text-slate-800 mt-1 block">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-emerald-100/80 to-emerald-50 border border-emerald-300/90 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-emerald-800 font-semibold flex items-center gap-1">
+              <i data-lucide="badge-percent" class="w-3 h-3"></i> Diskon Aktif
+            </span>
+            <span id="cust-discount" class="font-extrabold text-emerald-700 mt-1 block">-</span>
+          </div>
+
+          <div class="p-2.5 rounded-2xl bg-gradient-to-br from-rose-100/80 to-orange-50 border border-rose-300/90 shadow-2xs">
+            <span class="text-[10px] uppercase tracking-wider text-ltn-red font-semibold flex items-center gap-1">
+              <i data-lucide="wallet" class="w-3 h-3"></i> Tagihan Bersih
+            </span>
+            <span id="cust-net-price" class="font-extrabold text-ltn-red mt-1 block">-</span>
+          </div>
+
+          <div class="col-span-2 p-3 rounded-2xl bg-gradient-to-r from-ltn-navy/5 via-amber-50/70 to-orange-50/70 border border-amber-200/80 flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-ltn-orange flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase tracking-wider text-ltn-navy font-bold block">Daerah &amp; Alamat Pemasangan</span>
+              <span id="cust-address" class="font-medium text-slate-800 mt-0.5 block leading-relaxed">-</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ==================== MODAL 1: POPUP LOGIN PELANGGAN + PAPAN INFORMASI PENTING ==================== -->
+  <div id="login-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-sm rounded-3xl bg-white shadow-2xl overflow-hidden animate-fade-in border border-slate-100 my-auto">
+      <div class="h-2 w-full bg-gradient-to-r from-ltn-red via-ltn-orange to-ltn-navy"></div>
+
+      <div class="p-5">
+        <div class="flex flex-col items-center text-center mb-3.5">
+          <svg class="h-12 w-auto mb-1.5" viewBox="0 0 380 115" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M98 46C165 10 278 2 332 22C362 33 367 55 356 68C346 62 335 58 323 56C332 45 328 32 302 25C252 12 162 22 98 46Z" fill="#EF3E23"/>
+            <path d="M148 43C205 23 280 20 315 36C338 47 336 72 315 92H286C305 74 308 53 289 44C259 30 198 32 148 43Z" fill="#F37021"/>
+            <path d="M326 62C341 64 351 74 351 87" stroke="#1D3557" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M323 74C332 75 338 81 338 89" stroke="#1D3557" stroke-width="6.5" stroke-linecap="round"/>
+            <text x="18" y="88" fill="#111111" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-style="italic" font-size="64" letter-spacing="-2">LTN</text>
+            <text x="16" y="106" fill="#111111" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-style="italic" font-size="13.2" letter-spacing="1.1">LINTAS TEKNOLOGI NUSANTARA</text>
+          </svg>
+          <h2 class="font-display font-bold text-base text-ltn-dark leading-tight">WELCOME<br>Pelanggan WiFi</h2>
+          <div id="login-sync-badge" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+            <span id="login-sync-text">Menyinkronkan Tab Pelanggan...</span>
+          </div>
+        </div>
+
+        <!-- PAPAN INFORMASI PENTING DI LOGIN (Tampil / Hilang sesuai Status Tampil di Admin) -->
+        <div id="login-board-box" class="mb-4 rounded-2xl bg-gradient-to-br from-ltn-navy to-[#162842] text-white p-3.5 shadow-md border border-ltn-orange/40 relative overflow-hidden">
+          <div class="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-ltn-red/30 blur-md pointer-events-none"></div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-ltn-red flex items-center justify-center shrink-0">
+                <i data-lucide="megaphone" class="w-3 h-3 text-white"></i>
+              </span>
+              <span id="login-board-title" class="font-display font-bold text-xs tracking-wide text-amber-300 uppercase">
+                Papan Informasi Penting
+              </span>
+            </div>
+          </div>
+          <p id="login-board-content" class="text-[11px] text-slate-100 leading-relaxed whitespace-pre-line">
+            Memuat pengumuman terbaru dari Spreadsheet...
+          </p>
+          <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-amber-200 font-medium">
+            <span class="flex items-center gap-1">
+              <i data-lucide="headphones" class="w-3 h-3"></i>
+              <span id="login-board-contact">Admin</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Error / Info Message Box -->
+        <div id="login-error" class="hidden mb-3 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-ltn-red font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="login-error-text">Nomor HP / ID Pelanggan atau password salah.</span>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+          <div>
+            <label for="login-phone" class="block text-xs font-semibold text-slate-700 mb-1">Nomor HP / ID Pelanggan</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+              </span>
+              <input type="text" id="login-phone" required placeholder="Masukkan No. HP terdaftar di LTN"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-ltn-orange focus:ring-2 focus:ring-ltn-orange/20 outline-none text-sm font-medium transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </span>
+              <input type="password" id="login-password" required placeholder="Masukkan password Anda"
+                class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-ltn-orange focus:ring-2 focus:ring-ltn-orange/20 outline-none text-sm font-medium transition" />
+              <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-login-submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-ltn-red to-ltn-orange hover:brightness-105 text-white font-display font-bold text-sm shadow-lg shadow-ltn-red/25 transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>Masuk ke Portal WiFi</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+            <div class="text-[11px] text-slate-600 min-w-0 pr-2">
+              <span id="login-db-hint" class="text-[10px] text-slate-500 block truncate">Sinkron dengan Tab "Pelanggan"</span>
+            </div>
+            <button type="button" onclick="pullFromDashboardSheet(false)" class="px-2.5 py-1.5 rounded-lg bg-ltn-navy text-white text-[10px] font-semibold hover:bg-ltn-navy/90 transition flex items-center gap-1 shrink-0">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: DETAIL INVOICE / STATUS BULANAN (READ-ONLY) ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white shadow-2xl p-5 animate-fade-in">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <i data-lucide="receipt" class="w-5 h-5 text-ltn-navy"></i>
+          <h3 id="detail-title" class="font-display font-bold text-base text-ltn-dark">Rincian Tagihan</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="detail-body" class="mt-4 space-y-3 text-xs"></div>
+      <div id="detail-footer" class="mt-5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC (SINKRON DENGAN DASHBOARD ADMIN) ==================== -->
+  <script>
+    const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbyd-DUxprTHJHqTwo7UXhB_u1JtsMCxAktO2SnNyyIcIttBYYJ9bVNixfwZ_4s3EaFU/exec';
+    const DEFAULT_YEAR = '2026';
+
+    const DISCOUNT_VALID_DAYS = 7;
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    const STORAGE_KEY_AUTH_ID = 'ltn_portal_auth_id_v4';
+    const STORAGE_KEY_DB_STATE = 'ltn_portal_dashboard_state_v4';
+    const STORAGE_KEY_GSHEET_URL = 'ltn_portal_gsheet_url_v4';
+    const STORAGE_KEY_MENU = 'ltn_portal_active_menu_v3';
+    const STORAGE_KEY_LAST_ACTIVITY = 'ltn_portal_last_activity_v1';
+
+    const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+    const IDLE_WARN_MS = 60 * 1000;
+
+    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const MONTHS_FULL = [
+      'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    let dashboardState = {
+      year: DEFAULT_YEAR,
+      customers: [],
+      petugas: [],
+      packages: [],
+      announcement: {
+        active: true,
+        title: 'Papan Informasi Penting LTN',
+        content: 'Pembayaran resmi WiFi LTN melalui Cash (Petugas/Kantor), Transfer Bank BRI (0182-01-002914-53-0), dan DANA (0812-7700-1122). Masuk menggunakan No. HP & Password yang terdaftar.',
+        contact: 'Admin LTN: 0812-7700-1122'
+      }
+    };
+
+    let activeCustomerId = null;
+    let activeCustomerMenu = null;
+    let currentFilter = 'all';
+    let isSyncing = false;
+
+    let idleIntervalId = null;
+    let lastActivityThrottleMs = 0;
+    let warningShownForSession = false;
+
+    function getActiveYear() {
+      const sel = document.getElementById('billing-year-select');
+      return String(sel?.value || dashboardState.year || DEFAULT_YEAR);
+    }
+
+    function normalizeStatus(status) {
+      return status === 'pending' ? 'unpaid' : (status || 'unpaid');
+    }
+
+    function parseSafeDateMs(val, fallbackMs = Date.now()) {
+      if (!val) return NaN;
+      const clean = String(val).replace(/^'+/, '').trim();
+      if (!clean) return NaN;
+      const t = new Date(clean).getTime();
+      return isNaN(t) ? fallbackMs : t;
+    }
+
+    function getDiscountTargetLabel(cust) {
+      const disc = Number(cust?.discount || 0);
+      if (disc <= 0 || cust?.discountTargetMonth === null || cust?.discountTargetMonth === undefined || cust?.discountTargetMonth === '') {
+        return '';
+      }
+      const m = MONTHS_SHORT[Number(cust.discountTargetMonth)] || '';
+      const y = cust.discountTargetYear || '';
+      return `${m} ${y}`.trim();
+    }
+
+    function isDiscountTargetMatch(cust, year, monthIdx) {
+      const disc = Number(cust?.discount || 0);
+      if (disc <= 0) return false;
+      const tMonth = cust?.discountTargetMonth;
+      if (tMonth === null || tMonth === undefined || tMonth === '') return false;
+      const tYear = String(cust?.discountTargetYear || year || '');
+      return String(year) === tYear && Number(tMonth) === Number(monthIdx);
+    }
+
+    function isTargetMonthAlreadyPaid(cust, year, monthIdx) {
+      if (monthIdx === null || monthIdx === undefined || monthIdx === '') return false;
+      const yrPay = cust?.payments?.[String(year || DEFAULT_YEAR)];
+      if (!Array.isArray(yrPay)) return false;
+      const cell = yrPay[Number(monthIdx)];
+      return normalizeStatus(cell?.status) === 'paid';
+    }
+
+    function getEffectiveActiveDiscount(cust, year = getActiveYear()) {
+      const rawDisc = Math.max(0, Number(cust?.discount || 0));
+      if (rawDisc <= 0) return 0;
+
+      const tMonth = cust?.discountTargetMonth;
+      const tYear = String(cust?.discountTargetYear || year || DEFAULT_YEAR);
+
+      if (tMonth !== null && tMonth !== undefined && tMonth !== '') {
+        if (isTargetMonthAlreadyPaid(cust, tYear, tMonth)) {
+          return 0;
+        }
+      } else if (cust?.discountPaidAt) {
+        return 0;
+      }
+
+      const addedMs = parseSafeDateMs(cust?.discountAddedAt, NaN);
+      if (isNaN(addedMs)) return 0;
+
+      const daysLeft = Math.ceil((addedMs + DISCOUNT_VALID_DAYS * MS_PER_DAY - Date.now()) / MS_PER_DAY);
+      if (daysLeft <= 0) return 0;
+
+      return Math.min(Math.max(0, Number(cust?.price || 0)), rawDisc);
+    }
+
+    function getActiveDiscountAmount(cust, year = null, monthIdx = null) {
+      const activeDisc = getEffectiveActiveDiscount(cust, year || getActiveYear());
+      if (activeDisc <= 0) return 0;
+      if (year !== null && monthIdx !== null && !isDiscountTargetMatch(cust, year, monthIdx)) {
+        return 0;
+      }
+      return activeDisc;
+    }
+
+    function getMonthBillingSnapshot(cust, cell, year = getActiveYear(), monthIdx = null) {
+      const basePrice = Math.max(0, Number(cell?.basePrice ?? cust?.price ?? 0));
+      const status = normalizeStatus(cell?.status);
+      const hasSnapshotDiscount = cell && typeof cell.appliedDiscount === 'number' && !isNaN(cell.appliedDiscount);
+
+      let appliedDiscount = 0;
+      if (hasSnapshotDiscount) {
+        appliedDiscount = Math.min(basePrice, Math.max(0, Number(cell.appliedDiscount)));
+      } else if ((status === 'unpaid' || status === 'partial') && monthIdx !== null) {
+        appliedDiscount = getActiveDiscountAmount(cust, year, monthIdx);
+      }
+
+      const netAmount = (cell && typeof cell.netAmount === 'number' && !isNaN(cell.netAmount))
+        ? Math.max(0, Number(cell.netAmount))
+        : Math.max(0, basePrice - appliedDiscount);
+
+      return { basePrice, appliedDiscount, netAmount };
+    }
+
+    function isCustomerLoggedIn() {
+      const loginModal = document.getElementById('login-modal');
+      return Boolean(activeCustomerId) && loginModal && loginModal.classList.contains('hidden');
+    }
+
+    function recordCustomerActivity(forceStorage = false) {
+      if (!activeCustomerId) return;
+      const now = Date.now();
+      if (!forceStorage && now - lastActivityThrottleMs < 1000) return;
+      lastActivityThrottleMs = now;
+      warningShownForSession = false;
+      try {
+        localStorage.setItem(STORAGE_KEY_LAST_ACTIVITY, String(now));
+      } catch (e) {}
+      updateSessionCountdownUI();
+    }
+
+    function getLastActivityMs() {
+      try {
+        const raw = Number(localStorage.getItem(STORAGE_KEY_LAST_ACTIVITY) || 0);
+        return Number.isFinite(raw) ? raw : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function updateSessionCountdownUI() {
+      const badge = document.getElementById('session-countdown-badge');
+      if (!badge) return;
+
+      if (!isCustomerLoggedIn()) {
+        badge.classList.add('hidden');
+        return;
+      }
+
+      const lastMs = getLastActivityMs() || Date.now();
+      const remainingMs = Math.max(0, IDLE_TIMEOUT_MS - (Date.now() - lastMs));
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+
+      badge.textContent = `${mins}:${secs}`;
+      badge.classList.remove('hidden');
+
+      if (remainingMs <= IDLE_WARN_MS) {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-1 rounded-full bg-red-50 text-ltn-red border border-red-200 animate-pulse';
+      } else {
+        badge.className = 'text-[10px] font-mono font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+      }
+    }
+
+    function startIdleAutoLogout() {
+      stopIdleAutoLogout();
+      if (!getLastActivityMs()) {
+        recordCustomerActivity(true);
+      }
+      updateSessionCountdownUI();
+
+      idleIntervalId = setInterval(() => {
+        if (!activeCustomerId) {
+          stopIdleAutoLogout();
+          return;
+        }
+        const lastMs = getLastActivityMs() || Date.now();
+        const elapsed = Date.now() - lastMs;
+        const remaining = IDLE_TIMEOUT_MS - elapsed;
+
+        if (remaining <= 0) {
+          handleLogout({
+            reason: 'auto',
+            message: 'Sesi berakhir otomatis karena tidak ada aktivitas selama 5 menit. Silakan login kembali.'
+          });
+          return;
+        }
+
+        if (remaining <= IDLE_WARN_MS && !warningShownForSession && isCustomerLoggedIn()) {
+          warningShownForSession = true;
+          showToast('Sesi akan otomatis keluar dalam 1 menit jika tidak ada aktivitas.', 'warning');
+        }
+
+        updateSessionCountdownUI();
+      }, 1000);
+    }
+
+    function stopIdleAutoLogout() {
+      if (idleIntervalId) {
+        clearInterval(idleIntervalId);
+        idleIntervalId = null;
+      }
+      updateSessionCountdownUI();
+    }
+
+    function initActivityListeners() {
+      const events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+      events.forEach(evt => {
+        window.addEventListener(evt, () => recordCustomerActivity(false), { passive: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && activeCustomerId) {
+          const lastMs = getLastActivityMs() || Date.now();
+          if (Date.now() - lastMs >= IDLE_TIMEOUT_MS) {
+            handleLogout({
+              reason: 'auto',
+              message: 'Sesi berakhir otomatis karena tidak ada aktivitas selama 5 menit. Silakan login kembali.'
+            });
+          } else {
+            updateSessionCountdownUI();
+          }
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY_AUTH_ID && !e.newValue && activeCustomerId) {
+          handleLogout({ reason: 'sync' });
+        } else if (e.key === STORAGE_KEY_LAST_ACTIVITY && activeCustomerId) {
+          warningShownForSession = false;
+          updateSessionCountdownUI();
+        }
+      });
+    }
+
+    function createEmptyYearPayments(basePrice = 0) {
+      return MONTHS_SHORT.map(() => ({
+        status: 'unpaid',
+        method: '',
+        sender: '',
+        paidAmount: 0,
+        basePrice,
+        appliedDiscount: 0,
+        netAmount: basePrice,
+        paidAt: '',
+        approvedAt: '',
+        proofName: ''
+      }));
+    }
+
+    function parseStatusFromColText(colVal) {
+      const s = String(colVal || '').trim().toUpperCase();
+      if (!s || s === '-') return { status: 'na', method: '', paidAmount: 0 };
+      if (s.startsWith('LUNAS')) {
+        const mMatch = String(colVal).match(/\(([^)]+)\)/);
+        return { status: 'paid', method: mMatch ? mMatch[1] : 'Cash', paidAmount: 0 };
+      }
+      if (s.startsWith('CICIL')) {
+        const amt = Number(s.replace(/[^0-9]/g, '')) || 0;
+        return { status: 'partial', method: 'Cicilan', paidAmount: amt };
+      }
+      return { status: 'unpaid', method: '', paidAmount: 0 };
+    }
+
+    function mapSheetCustomerToModel(raw, idx = 0) {
+      const id = String(raw.ID || raw.id || `LTN-${idx + 1}`).trim();
+      const name = String(raw.Nama || raw.name || `Pelanggan ${idx + 1}`).trim();
+      const phone = String(raw.No_HP || raw.phone || '').replace(/^'+/, '').trim();
+      const password = String(raw.Password || raw.password || '123456').replace(/^'+/, '').trim();
+      const area = String(raw.Daerah || raw.area || 'Umum').trim();
+      const address = String(raw.Alamat || raw.address || '-').trim();
+      const pkg = String(raw.Paket || raw.package || 'Home Fiber').trim();
+      const installDate = String(raw.Tgl_Pemasangan || raw.installDate || '-').replace(/^'+/, '').trim();
+      const dueDay = String(raw.Tgl_Jatuh_Tempo || raw.dueDay || '20').trim();
+      const price = Number(String(raw.Nominal_Dasar ?? raw.price ?? 0).replace(/[^0-9.-]/g, '')) || 0;
+      const rawDiscount = Math.min(price, Math.max(0, Number(String(raw.Diskon_Aktif ?? raw.discount ?? 0).replace(/[^0-9.-]/g, '')) || 0));
+      const discountAddedAt = String(raw.Tgl_Input_Diskon || raw.discountAddedAt || '').replace(/^'+/, '').trim() || null;
+      const discountPaidAt = String(raw.Tgl_Bayar_Diskon || raw.discountPaidAt || '').replace(/^'+/, '').trim() || null;
+
+      let payments = {};
+      if (raw.Matriks_JSON) {
+        try {
+          payments = typeof raw.Matriks_JSON === 'string' ? JSON.parse(raw.Matriks_JSON) : raw.Matriks_JSON;
+        } catch (e) {
+          payments = {};
+        }
+      } else if (raw.payments && typeof raw.payments === 'object') {
+        payments = raw.payments;
+      }
+
+      let discountHistory = [];
+      if (raw.Riwayat_Diskon_JSON) {
+        try {
+          discountHistory = typeof raw.Riwayat_Diskon_JSON === 'string' ? JSON.parse(raw.Riwayat_Diskon_JSON) : raw.Riwayat_Diskon_JSON;
+        } catch (e) {
+          discountHistory = [];
+        }
+      } else if (Array.isArray(raw.discountHistory)) {
+        discountHistory = raw.discountHistory;
+      }
+
+      let discountTargetYear = raw.discountTargetYear || null;
+      let discountTargetMonth = (raw.discountTargetMonth !== undefined && raw.discountTargetMonth !== null && raw.discountTargetMonth !== '')
+        ? Number(raw.discountTargetMonth)
+        : null;
+
+      if (rawDiscount > 0 && discountTargetMonth === null && Array.isArray(discountHistory) && discountHistory.length > 0) {
+        const lastWithTarget = [...discountHistory].reverse().find(h => h && h.target);
+        if (lastWithTarget?.target) {
+          const parts = String(lastWithTarget.target).trim().split(/\s+/);
+          const mIdx = MONTHS_SHORT.findIndex(m => m.toLowerCase() === String(parts[0] || '').toLowerCase());
+          if (mIdx >= 0) {
+            discountTargetMonth = mIdx;
+            discountTargetYear = String(parts[1] || DEFAULT_YEAR);
+          }
+        }
+      }
+
+      const yearKeys = Object.keys(payments || {});
+      const targetYear = yearKeys.includes(DEFAULT_YEAR) ? DEFAULT_YEAR : (yearKeys[0] || DEFAULT_YEAR);
+      if (!Array.isArray(payments[targetYear]) || payments[targetYear].length < 12) {
+        payments[targetYear] = MONTHS_SHORT.map((m, mIdx) => {
+          const colKey = `${m}_${targetYear}`;
+          const parsed = parseStatusFromColText(raw[colKey]);
+          const isTarget = discountTargetMonth === null || Number(discountTargetMonth) === mIdx;
+          const cellDisc = (parsed.status === 'unpaid' && isTarget) ? rawDiscount : 0;
+          return {
+            status: parsed.status,
+            method: parsed.method,
+            sender: name,
+            paidAmount: parsed.paidAmount,
+            basePrice: price,
+            appliedDiscount: cellDisc,
+            netAmount: Math.max(0, price - cellDisc),
+            paidAt: parsed.status === 'paid' ? 'Tercatat di Sheet' : '',
+            approvedAt: parsed.status === 'paid' ? 'ACC Dashboard' : '',
+            proofName: ''
+          };
+        });
+      }
+
+      const custModel = {
+        id, name, phone, password, area, address, package: pkg,
+        installDate, dueDay, price, discount: rawDiscount,
+        discountTargetYear, discountTargetMonth,
+        discountAddedAt, discountPaidAt,
+        payments, discountHistory
+      };
+
+      const effectiveDisc = getEffectiveActiveDiscount(custModel, targetYear);
+      if (effectiveDisc <= 0) {
+        custModel.discount = 0;
+        custModel.discountAddedAt = null;
+        custModel.discountPaidAt = null;
+        custModel.discountTargetYear = null;
+        custModel.discountTargetMonth = null;
+      }
+
+      return custModel;
+    }
+
+    function mapSheetPetugasToModel(raw, idx = 0) {
+      return {
+        id: String(raw.ID || raw.id || `PTG-${idx + 1}`).trim(),
+        name: String(raw.Nama_Petugas || raw.Nama || raw.name || '').trim(),
+        username: String(raw.Username_HP || raw.No_HP || raw.HP || raw.phone || raw.username || '').replace(/^'+/, '').trim(),
+        password: String(raw.Password || raw.password || '123456').replace(/^'+/, '').trim(),
+        area: String(raw.Wilayah_Tugas || raw.Wilayah || raw.Daerah || raw.area || 'Umum').trim(),
+        active: String(raw.Status_Aktif || 'AKTIF').toUpperCase() !== 'NONAKTIF'
+      };
+    }
+
+    function mapSheetPackageToModel(raw, idx = 0) {
+      return {
+        id: String(raw.ID || raw.id || `PKG-${idx + 1}`).trim(),
+        name: String(raw.Nama_Paket || raw.name || '').trim(),
+        speed: String(raw.Kecepatan || raw.speed || '').trim(),
+        price: Number(String(raw.Harga ?? raw.price ?? 0).replace(/[^0-9.-]/g, '')) || 0,
+        desc: String(raw.Keterangan || raw.desc || '').trim(),
+        active: String(raw.Status_Aktif || 'AKTIF').toUpperCase() !== 'NONAKTIF'
+      };
+    }
+
+    function parseAnnouncementActiveFlag(rawVal) {
+      if (typeof rawVal === 'boolean') return rawVal;
+      if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return true;
+      const normalized = String(rawVal).trim().toUpperCase();
+      return !['FALSE', '0', 'NO', 'TIDAK', 'NONAKTIF', 'OFF', 'HIDDEN'].includes(normalized);
+    }
+
+    function mapSheetAnnouncementToModel(raw) {
+      if (!raw) return dashboardState.announcement;
+      const rawActive = raw.Aktif ?? raw.Status_Tampil ?? raw.Tampil ?? raw.active;
+      return {
+        active: parseAnnouncementActiveFlag(rawActive),
+        title: String(raw.Judul || raw.title || 'Papan Informasi Penting LTN').trim(),
+        content: String(raw.Isi_Pengumuman || raw.content || '').trim(),
+        contact: String(raw.Kontak_Admin || raw.contact || 'Admin LTN').trim()
+      };
+    }
+
+    function getActiveCustomer() {
+      if (!dashboardState.customers || dashboardState.customers.length === 0) {
+        return {
+          id: '-', name: 'Belum Ada Data', phone: '-', password: '',
+          area: '-', address: '-', package: '-', installDate: '-', dueDay: '-',
+          price: 0, discount: 0, payments: { [DEFAULT_YEAR]: createEmptyYearPayments(0) }, discountHistory: []
+        };
+      }
+      const found = dashboardState.customers.find(c => String(c.id) === String(activeCustomerId));
+      return found || dashboardState.customers[0];
+    }
+
+    function normalizeArea(val) {
+      return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizeWaPhone(rawPhone) {
+      let digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    }
+
+    function extractPhoneFromText(text) {
+      const match = String(text || '').match(/(?:\+?62|0)8[0-9\s\-]{7,13}/);
+      return match ? match[0].trim() : '';
+    }
+
+    function getAdminContacts() {
+      const annContact = String(dashboardState.announcement?.contact || '').trim();
+      const extractedPhone = extractPhoneFromText(annContact);
+      const list = [];
+
+      if (annContact || extractedPhone) {
+        list.push({
+          name: 'Admin LTN',
+          area: 'Pusat / Layanan',
+          phone: extractedPhone || annContact
+        });
+      }
+
+      if (list.length === 0) {
+        list.push({ name: 'Admin LTN', area: 'Pusat / Layanan', phone: '0812-7700-1122' });
+      }
+      return list;
+    }
+
+    function getPetugasForCustomerArea(cust) {
+      const petugasList = (dashboardState.petugas || []).filter(p => p.active !== false);
+      const custArea = normalizeArea(cust?.area);
+      if (!custArea || custArea === '-' || custArea === 'umum') return [];
+      return petugasList.filter(p => {
+        const areas = String(p.area || '').split(',').map(a => normalizeArea(a));
+        return areas.includes(custArea);
+      });
+    }
+
+    function renderPostLoginContacts() {
+      const listEl = document.getElementById('post-login-contacts-list');
+      const areaBadge = document.getElementById('post-login-area-badge');
+      if (!listEl) return;
+
+      const cust = getActiveCustomer();
+      const custArea = String(cust?.area || '-').trim() || '-';
+      if (areaBadge) areaBadge.textContent = `Wilayah: ${custArea}`;
+
+      const admins = getAdminContacts();
+      const petugasWilayah = activeCustomerId ? getPetugasForCustomerArea(cust) : [];
+
+      const adminCards = admins.map(a => {
+        const wa = normalizeWaPhone(a.phone);
+        const tel = String(a.phone || '').replace(/[^0-9+]/g, '');
+        const href = wa ? `https://wa.me/${wa}` : (tel ? `tel:${tel}` : '#');
+        return `
+          <a href="${href}" target="_blank" rel="noopener"
+            class="flex items-center justify-between gap-2 rounded-xl border border-ltn-navy/20 bg-ltn-navy/5 hover:bg-ltn-navy/10 p-2.5 transition active:scale-[0.99]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-ltn-navy text-white flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-ltn-navy truncate">${a.name}</div>
+                <div class="text-[11px] font-mono text-slate-600 truncate">${a.phone}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold shrink-0">
+              ${wa ? 'Chat WA' : 'Hubungi'}
+            </span>
+          </a>
+        `;
+      }).join('');
+
+      const petugasCards = petugasWilayah.length > 0
+        ? petugasWilayah.map(p => {
+            const wa = normalizeWaPhone(p.username);
+            const tel = String(p.username || '').replace(/[^0-9+]/g, '');
+            const href = wa ? `https://wa.me/${wa}` : (tel ? `tel:${tel}` : '#');
+            return `
+              <a href="${href}" target="_blank" rel="noopener"
+                class="flex items-center justify-between gap-2 rounded-xl border border-ltn-orange/30 bg-amber-50/70 hover:bg-ltn-orange/15 p-2.5 transition active:scale-[0.99]">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-ltn-orange text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="user-cog" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-ltn-dark truncate">${p.name || 'Petugas LTN'} <span class="text-[10px] font-semibold text-ltn-red">• ${custArea}</span></div>
+                    <div class="text-[11px] font-mono text-slate-600 truncate">${p.username || '-'}</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold shrink-0">
+                  ${wa ? 'Chat WA' : 'Hubungi'}
+                </span>
+              </a>
+            `;
+          }).join('')
+        : `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-500">
+            Belum ada nomor petugas terdaftar untuk wilayah <strong>${custArea}</strong>.
+          </div>
+        `;
+
+      listEl.innerHTML = adminCards + petugasCards;
+    }
+
+    function getCustomerYearPayments(cust = getActiveCustomer(), yr = getActiveYear()) {
+      const y = String(yr);
+      if (!cust.payments || typeof cust.payments !== 'object') cust.payments = {};
+      if (!Array.isArray(cust.payments[y]) || cust.payments[y].length < 12) {
+        cust.payments[y] = createEmptyYearPayments(Number(cust.price || 0));
+      }
+      return cust.payments[y];
+    }
+
+    function calculateArrears(cust = getActiveCustomer(), yr = getActiveYear()) {
+      const yrPay = getCustomerYearPayments(cust, yr);
+      let unpaidMonths = 0;
+      let totalDue = 0;
+      const items = [];
+
+      yrPay.forEach((b, idx) => {
+        const status = normalizeStatus(b?.status);
+        if (status === 'unpaid' || status === 'partial') {
+          const snap = getMonthBillingSnapshot(cust, b, yr, idx);
+          const paidAmt = status === 'partial' ? Number(b?.paidAmount || 0) : 0;
+          const rem = Math.max(0, snap.netAmount - paidAmt);
+          if (rem > 0) {
+            unpaidMonths += 1;
+            totalDue += rem;
+            items.push({
+              index: idx,
+              month: `${MONTHS_FULL[idx]} ${yr}`,
+              status,
+              paidAmount: paidAmt,
+              netAmount: snap.netAmount,
+              appliedDiscount: snap.appliedDiscount,
+              remaining: rem,
+              updatedAt: b?.updatedAt || b?.paidAt || ''
+            });
+          }
+        }
+      });
+
+      return {
+        monthsCount: unpaidMonths,
+        isOverOneMonth: unpaidMonths > 1,
+        totalAmount: totalDue,
+        items
+      };
+    }
+
+    function renderUnpaidBillsPanel() {
+      const cust = getActiveCustomer();
+      const yr = getActiveYear();
+      const arrears = calculateArrears(cust, yr);
+
+      const listEl = document.getElementById('unpaid-bills-list');
+      const tabBadge = document.getElementById('unpaid-tab-badge');
+
+      if (tabBadge) {
+        if (arrears.monthsCount > 0) {
+          tabBadge.textContent = String(arrears.monthsCount);
+          tabBadge.classList.remove('hidden');
+        } else {
+          tabBadge.classList.add('hidden');
+        }
+      }
+
+      if (!listEl) return;
+
+      if (arrears.items.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-5 text-center space-y-1.5 bg-emerald-50/40">
+            <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
+              <i data-lucide="badge-check" class="w-5 h-5"></i>
+            </div>
+            <p class="font-display font-bold text-xs text-emerald-800">Tidak Ada Tagihan Tertunggak</p>
+            <p class="text-[11px] text-slate-500">Semua tagihan tahun ${yr} Anda sudah berstatus Lunas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = arrears.items.map(item => {
+        const isPartial = item.status === 'partial';
+        const statusLabel = isPartial
+          ? `Cicil (Sisa ${formatRupiah(item.remaining)})`
+          : 'Belum Bayar';
+        const discText = item.appliedDiscount > 0 ? ` • Disc -${formatRupiah(item.appliedDiscount)}` : '';
+
+        return `
+          <div onclick="openDetailModal(${item.index})" class="cursor-pointer bg-red-50/25 hover:bg-red-50/50 px-3 py-2.5 flex items-center justify-between gap-2 transition active:bg-slate-100">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-ltn-dark truncate">${item.month}</div>
+              <div class="text-[11px] text-slate-600 tabular-nums">
+                Tagihan: <strong class="text-ltn-red">${formatRupiah(item.remaining)}</strong>${discText}
+              </div>
+              <div class="text-[10px] text-slate-400">Jatuh tempo: ${formatDueDisplay(cust.dueDay)}</div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-0.5">
+              <span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full ${isPartial ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-red-50 text-ltn-red border border-red-200'}">
+                ${statusLabel}
+              </span>
+              <span class="text-[10px] text-slate-400">Rincian →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleBillingYearChange() {
+      const yr = String(document.getElementById('billing-year-select')?.value || DEFAULT_YEAR);
+      dashboardState.year = yr;
+      renderCustomerProfile();
+      renderCurrentMonthSummary();
+      renderUnpaidBillsPanel();
+      renderMonthsList();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      initActivityListeners();
+      loadLocalState();
+      switchCustomerMenu(activeCustomerMenu, false);
+      renderAll();
+      lucide.createIcons();
+
+      await pullFromDashboardSheet(true);
+      checkAuthSession();
+    });
+
+    function loadLocalState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_DB_STATE);
+        if (saved) {
+          dashboardState = { ...dashboardState, ...JSON.parse(saved) };
+        }
+        if (!localStorage.getItem(STORAGE_KEY_GSHEET_URL)) {
+          localStorage.setItem(STORAGE_KEY_GSHEET_URL, DEFAULT_GSHEET_URL);
+        }
+        activeCustomerId = localStorage.getItem(STORAGE_KEY_AUTH_ID);
+        const savedMenu = localStorage.getItem(STORAGE_KEY_MENU);
+        if (savedMenu && ['unpaid', 'billing', 'profile'].includes(savedMenu)) {
+          activeCustomerMenu = savedMenu;
+        } else {
+          activeCustomerMenu = null;
+        }
+        const yearSel = document.getElementById('billing-year-select');
+        if (yearSel && dashboardState.year) {
+          yearSel.value = String(dashboardState.year);
+        }
+      } catch (e) {
+        console.warn('LocalStorage error', e);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DB_STATE, JSON.stringify(dashboardState));
+      } catch (e) {
+        console.warn('Storage full/unavailable');
+      }
+    }
+
+    function getSheetUrl() {
+      return localStorage.getItem(STORAGE_KEY_GSHEET_URL) || DEFAULT_GSHEET_URL;
+    }
+
+    async function pullFromDashboardSheet(silent = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+      const url = getSheetUrl();
+      updateSyncUI('syncing', 'Loading...');
+
+      try {
+        const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        const response = await fetch(fetchUrl, { method: 'GET' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data = await response.json();
+
+        if (data && data.status === 'ok') {
+          if (Array.isArray(data.customers)) {
+            dashboardState.customers = data.customers.map((c, idx) => mapSheetCustomerToModel(c, idx));
+          }
+          const rawStaff = Array.isArray(data.petugas) && data.petugas.length ? data.petugas : (Array.isArray(data.staff) ? data.staff : []);
+          if (rawStaff.length) {
+            dashboardState.petugas = rawStaff
+              .filter(p => String(p.Peran || 'PETUGAS').toUpperCase() !== 'ADMIN')
+              .map((p, idx) => mapSheetPetugasToModel(p, idx));
+          }
+          if (Array.isArray(data.packages)) {
+            dashboardState.packages = data.packages.map((pkg, idx) => mapSheetPackageToModel(pkg, idx));
+          }
+          if (data.announcement) {
+            dashboardState.announcement = mapSheetAnnouncementToModel(data.announcement);
+          }
+
+          saveLocalState();
+          renderAll();
+          updateSyncUI('ok', `Anda telah Terhubung Ke Server`);
+          if (!silent) showToast(`Berhasil memuat ${dashboardState.customers.length} pelanggan dari Spreadsheet!`, 'success');
+        } else {
+          throw new Error('Format respons tidak sesuai');
+        }
+      } catch (err) {
+        console.warn('doGet gagal, memakai cache lokal:', err);
+        updateSyncUI('local', `Cache Lokal (${dashboardState.customers.length} Pelanggan)`);
+        if (!silent) showToast('Gagal menarik data terbaru, menampilkan data tersimpan.', 'warning');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function updateSyncUI(state, text) {
+      const headerBadge = document.getElementById('sheets-sync-indicator');
+      const loginBadge = document.getElementById('login-sync-badge');
+      const loginText = document.getElementById('login-sync-text');
+      const loginDbHint = document.getElementById('login-db-hint');
+
+      if (state === 'syncing') {
+        if (headerBadge) {
+          headerBadge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+          headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span><span>Sync...</span>`;
+        }
+        if (loginBadge) {
+          loginBadge.className = 'mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800';
+        }
+        if (loginText) loginText.textContent = text;
+      } else if (state === 'ok') {
+        if (headerBadge) {
+          headerBadge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+          headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Online</span>`;
+        }
+        if (loginBadge) {
+          loginBadge.className = 'mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800';
+          loginBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${text}</span>`;
+        }
+      } else {
+        if (headerBadge) {
+          headerBadge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+          headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>Cache Lokal</span>`;
+        }
+        if (loginBadge) {
+          loginBadge.className = 'mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-700';
+          loginBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>${text}</span>`;
+        }
+      }
+
+      if (loginDbHint) {
+        loginDbHint.textContent = dashboardState.customers.length > 0
+          ? 'Gunakan No. HP & Password terdaftar di LTN'
+          : 'Klik Refresh jika data belum muncul';
+      }
+    }
+
+    function switchCustomerMenu(menu, scrollTop = true) {
+      const valid = ['unpaid', 'billing', 'profile'].includes(menu);
+      activeCustomerMenu = valid ? menu : null;
+
+      try {
+        if (activeCustomerMenu) localStorage.setItem(STORAGE_KEY_MENU, activeCustomerMenu);
+        else localStorage.removeItem(STORAGE_KEY_MENU);
+      } catch (e) {}
+
+      document.getElementById('panel-unpaid').classList.toggle('hidden', activeCustomerMenu !== 'unpaid');
+      document.getElementById('panel-billing').classList.toggle('hidden', activeCustomerMenu !== 'billing');
+      document.getElementById('panel-profile').classList.toggle('hidden', activeCustomerMenu !== 'profile');
+
+      const menuMap = {
+        unpaid: 'btn-menu-unpaid',
+        billing: 'btn-menu-billing',
+        profile: 'btn-menu-profile'
+      };
+      Object.entries(menuMap).forEach(([key, btnId]) => {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        if (key === activeCustomerMenu) {
+          el.className = 'menu-btn relative flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl border border-ltn-red bg-gradient-to-r from-ltn-red to-ltn-orange text-white font-semibold text-[11px] leading-tight shadow-sm transition active:scale-95';
+        } else {
+          el.className = 'menu-btn relative flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-[11px] leading-tight transition active:scale-95';
+        }
+      });
+
+      if (scrollTop && activeCustomerMenu) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      lucide.createIcons();
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function formatDueDisplay(dueDay) {
+      const s = String(dueDay || '').trim();
+      if (!s || s === '-') return '-';
+      return /^\d+$/.test(s) ? `Tanggal ${s} / Bulan` : s;
+    }
+
+    function checkAuthSession() {
+      const savedId = localStorage.getItem(STORAGE_KEY_AUTH_ID);
+      const loginModal = document.getElementById('login-modal');
+      if (savedId && dashboardState.customers.some(c => String(c.id) === String(savedId))) {
+        const lastMs = getLastActivityMs();
+        if (lastMs && Date.now() - lastMs >= IDLE_TIMEOUT_MS) {
+          handleLogout({
+            reason: 'auto',
+            message: 'Sesi berakhir otomatis karena tidak ada aktivitas selama 5 menit. Silakan login kembali.'
+          });
+          return;
+        }
+        activeCustomerId = savedId;
+        loginModal.classList.add('hidden');
+        renderAll();
+        startIdleAutoLogout();
+      } else {
+        stopIdleAutoLogout();
+        localStorage.removeItem(STORAGE_KEY_AUTH_ID);
+        localStorage.removeItem(STORAGE_KEY_LAST_ACTIVITY);
+        renderAnnouncementBoard();
+        loginModal.classList.remove('hidden');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const passInput = document.getElementById('login-password');
+      const eyeIcon = document.getElementById('eye-icon');
+      if (passInput.type === 'password') {
+        passInput.type = 'text';
+        eyeIcon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        passInput.type = 'password';
+        eyeIcon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    function normalizePhoneCompare(val) {
+      let s = String(val || '').trim().toLowerCase().replace(/[\s\-()]/g, '');
+      if (s.startsWith('+62')) s = '0' + s.slice(3);
+      else if (s.startsWith('62') && s.length >= 10) s = '0' + s.slice(2);
+      return s;
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const rawIdentifier = document.getElementById('login-phone').value.trim();
+      const passInput = document.getElementById('login-password').value.trim();
+      const errorBox = document.getElementById('login-error');
+      const errorText = document.getElementById('login-error-text');
+      const submitBtn = document.getElementById('btn-login-submit');
+
+      if (!rawIdentifier || !passInput) {
+        errorText.textContent = 'Harap isi Nomor HP / ID Pelanggan dan Password Anda.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const findMatch = () => {
+        const cleanId = rawIdentifier.toLowerCase();
+        const cleanPhone = normalizePhoneCompare(rawIdentifier);
+
+        return dashboardState.customers.find(c => {
+          const matchUser =
+            String(c.id || '').trim().toLowerCase() === cleanId ||
+            String(c.name || '').trim().toLowerCase() === cleanId ||
+            (cleanPhone && normalizePhoneCompare(c.phone) === cleanPhone);
+
+          const matchPass = String(c.password || '').trim() === passInput;
+          return matchUser && matchPass;
+        });
+      };
+
+      let matched = findMatch();
+
+      if (!matched) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Mencocokkan Tab Pelanggan...</span>`;
+        await pullFromDashboardSheet(true);
+        matched = findMatch();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>Masuk ke Portal WiFi</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      }
+
+      if (matched) {
+        errorBox.classList.add('hidden');
+        activeCustomerId = matched.id;
+        localStorage.setItem(STORAGE_KEY_AUTH_ID, activeCustomerId);
+        document.getElementById('login-modal').classList.add('hidden');
+        switchCustomerMenu(null, false);
+        renderAll();
+        recordCustomerActivity(true);
+        startIdleAutoLogout();
+        showToast(`Selamat datang, ${matched.name}!`, 'success');
+      } else {
+        errorText.textContent = 'No. HP / ID Pelanggan atau Password SALAH.';
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout(options = {}) {
+      stopIdleAutoLogout();
+      localStorage.removeItem(STORAGE_KEY_AUTH_ID);
+      localStorage.removeItem(STORAGE_KEY_LAST_ACTIVITY);
+      activeCustomerId = null;
+      warningShownForSession = false;
+
+      closeDetailModal();
+      document.getElementById('login-phone').value = '';
+      document.getElementById('login-password').value = '';
+
+      const errorBox = document.getElementById('login-error');
+      const errorText = document.getElementById('login-error-text');
+      if (options.message) {
+        errorText.textContent = options.message;
+        errorBox.classList.remove('hidden');
+      } else {
+        errorBox.classList.add('hidden');
+      }
+
+      renderAnnouncementBoard();
+      document.getElementById('login-modal').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+
+      if (options.reason === 'auto') {
+        showToast('Auto-logout: tidak ada aktivitas selama 5 menit.', 'warning');
+      }
+    }
+
+    function renderAll() {
+      renderAnnouncementBoard();
+      renderPostLoginContacts();
+      renderCustomerProfile();
+      renderCurrentMonthSummary();
+      renderUnpaidBillsPanel();
+      renderMonthsList();
+      updateSessionCountdownUI();
+      lucide.createIcons();
+    }
+
+    function renderAnnouncementBoard() {
+      const ann = dashboardState.announcement || {};
+      const boardBox = document.getElementById('login-board-box');
+      const isVisible = ann.active !== false;
+
+      if (boardBox) {
+        boardBox.classList.toggle('hidden', !isVisible);
+      }
+
+      if (!isVisible) return;
+
+      const title = ann.title || 'Papan Informasi Penting LTN';
+      const content = ann.content || 'Selamat datang di Portal Pelanggan WiFi.';
+      const contact = ann.contact || 'Admin LTN';
+
+      document.getElementById('login-board-title').textContent = title;
+      document.getElementById('login-board-content').textContent = content;
+      document.getElementById('login-board-contact').textContent = contact;
+    }
+
+    function renderCustomerProfile() {
+      const cust = getActiveCustomer();
+      const yr = getActiveYear();
+      const activeDisc = getEffectiveActiveDiscount(cust, yr);
+      const net = Math.max(0, Number(cust.price || 0) - activeDisc);
+
+      document.getElementById('cust-greeting-name').textContent = cust.name;
+      document.getElementById('cust-area-subtitle').textContent = `Wilayah: ${cust.area || 'Umum'}`;
+      document.getElementById('cust-header-address').textContent = cust.address || '-';
+      document.getElementById('cust-id-badge').textContent = cust.id;
+      document.getElementById('cust-id-badge-profile').textContent = cust.id;
+      document.getElementById('cust-name').textContent = cust.name;
+      document.getElementById('cust-phone').textContent = cust.phone;
+      document.getElementById('cust-install-date').textContent = cust.installDate;
+      document.getElementById('cust-due-date').textContent = formatDueDisplay(cust.dueDay);
+      document.getElementById('cust-package').textContent = cust.package;
+      document.getElementById('cust-base-price').textContent = formatRupiah(cust.price);
+      document.getElementById('cust-discount').textContent = activeDisc > 0
+        ? `- ${formatRupiah(activeDisc)}${getDiscountTargetLabel(cust) ? ` (${getDiscountTargetLabel(cust)})` : ''}`
+        : 'Rp 0';
+      document.getElementById('cust-net-price').textContent = formatRupiah(net);
+      document.getElementById('cust-address').textContent = `${cust.area ? `[${cust.area}] ` : ''}${cust.address}`;
+
+      const yrPay = getCustomerYearPayments(cust, yr);
+      const decCell = yrPay[11] || { status: 'unpaid' };
+      const decSnap = getMonthBillingSnapshot(cust, decCell, yr, 11);
+      const arrears = calculateArrears(cust, yr);
+      const arrearsBox = document.getElementById('arrears-summary-box');
+
+      document.getElementById('billing-current-period-label').textContent = `${MONTHS_FULL[11]} ${yr}`;
+      document.getElementById('billing-year-heading').textContent = `Rekapan Pembayaran ${yr}`;
+
+      if (arrears.isOverOneMonth) {
+        document.getElementById('hero-net-amount').textContent = formatRupiah(arrears.totalAmount);
+        document.getElementById('hero-discount-note').textContent = `${arrears.monthsCount} bulan belum lunas (akumulasi snapshot Admin)`;
+        arrearsBox.classList.remove('hidden');
+        document.getElementById('arrears-count-label').textContent = `Tunggakan ${arrears.monthsCount} bulan`;
+        document.getElementById('arrears-total-amount').textContent = formatRupiah(arrears.totalAmount);
+      } else {
+        document.getElementById('hero-net-amount').textContent = formatRupiah(decSnap.netAmount);
+        document.getElementById('hero-discount-note').textContent = decSnap.appliedDiscount > 0
+          ? `Tarif ${formatRupiah(decSnap.basePrice)} − Diskon ${formatRupiah(decSnap.appliedDiscount)}`
+          : `Tarif ${formatRupiah(decSnap.basePrice)}`;
+        arrearsBox.classList.add('hidden');
+      }
+      document.getElementById('hero-due-date').textContent = formatDueDisplay(cust.dueDay);
+    }
+
+    function renderCurrentMonthSummary() {
+      const cust = getActiveCustomer();
+      const yr = getActiveYear();
+      const yrPay = getCustomerYearPayments(cust, yr);
+      const decBill = yrPay[11] || { status: 'unpaid' };
+      const st = normalizeStatus(decBill.status);
+      const badgeEl = document.getElementById('current-bill-badge');
+
+      if (st === 'paid') {
+        badgeEl.textContent = `Lunas${decBill.method ? ` (${decBill.method})` : ''}`;
+        badgeEl.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500 text-white shrink-0 shadow-sm';
+      } else if (st === 'na') {
+        badgeEl.textContent = 'Belum Aktif (-)';
+        badgeEl.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-500 text-white shrink-0 shadow-sm';
+      } else {
+        badgeEl.textContent = st === 'partial'
+          ? `Cicil Rp ${Number(decBill.paidAmount || 0).toLocaleString('id-ID')}`
+          : 'Belum Bayar';
+        badgeEl.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-ltn-red text-white shrink-0 shadow-sm';
+      }
+    }
+
+    function setMonthFilter(filter) {
+      if (!['all', 'paid', 'unpaid'].includes(filter)) filter = 'all';
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = 'filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0';
+      });
+      const activeBtn = document.getElementById(`filter-${filter}`);
+      if (activeBtn) {
+        activeBtn.className = 'filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-ltn-navy text-white transition shrink-0';
+      }
+      renderMonthsList();
+      lucide.createIcons();
+    }
+
+    function renderMonthsList() {
+      const cust = getActiveCustomer();
+      const yr = getActiveYear();
+      const yrPay = getCustomerYearPayments(cust, yr);
+      const container = document.getElementById('months-list');
+
+      const paidCount = yrPay.filter(b => b && normalizeStatus(b.status) === 'paid').length;
+      document.getElementById('summary-counter').textContent = `${paidCount}/12 Lunas`;
+
+      const indexed = yrPay.map((p, idx) => ({ ...(p || { status: 'unpaid' }), index: idx, month: `${MONTHS_FULL[idx]} ${yr}` }));
+      const sorted = [...indexed].reverse().filter(item => {
+        const effectiveStatus = normalizeStatus(item.status);
+        if (currentFilter === 'all') return true;
+        if (currentFilter === 'unpaid') return effectiveStatus === 'unpaid' || effectiveStatus === 'partial';
+        return effectiveStatus === currentFilter;
+      });
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-[11px] text-slate-400">Tidak ada data tagihan pada filter ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(item => {
+        const effectiveStatus = normalizeStatus(item.status);
+        const snap = getMonthBillingSnapshot(cust, item, yr, item.index);
+        let statusBadge = '';
+        let rowBg = 'bg-white hover:bg-slate-50/80';
+
+        if (effectiveStatus === 'paid') {
+          statusBadge = `
+            <span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Lunas${item.method ? ` (${item.method})` : ''}
+            </span>
+          `;
+        } else if (effectiveStatus === 'na') {
+          rowBg = 'bg-slate-50/70 hover:bg-slate-100/70';
+          statusBadge = `
+            <span class="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+              Belum Aktif
+            </span>
+          `;
+        } else {
+          rowBg = 'bg-red-50/25 hover:bg-red-50/50';
+          const paidAmt = Math.max(0, Number(item.paidAmount || 0));
+          const remAmt = Math.max(0, snap.netAmount - paidAmt);
+          const labelTxt = effectiveStatus === 'partial'
+            ? `Cicil (Sisa ${formatRupiah(remAmt)})`
+            : 'Belum Bayar';
+          statusBadge = `
+            <span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full ${effectiveStatus === 'partial' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-red-50 text-ltn-red border border-red-200'}">
+              ${labelTxt}
+            </span>
+          `;
+        }
+
+        const discTag = snap.appliedDiscount > 0 ? ` • Disc -${formatRupiah(snap.appliedDiscount)}` : '';
+        const dateTag = item.updatedAt || item.paidAt ? ` • ${(item.updatedAt || item.paidAt).split(',')[0]}` : '';
+
+        return `
+          <div onclick="openDetailModal(${item.index})" class="cursor-pointer ${rowBg} px-3 py-2 flex items-center justify-between gap-2 transition active:bg-slate-100">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-ltn-dark truncate">${item.month}</div>
+              <div class="text-[11px] text-slate-500 tabular-nums">
+                ${formatRupiah(snap.netAmount)}${discTag}${dateTag}
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-0.5">
+              ${statusBadge}
+              <span class="text-[10px] text-slate-400">Detail →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDetailModal(monthIdx) {
+      const cust = getActiveCustomer();
+      const yr = getActiveYear();
+      const yrPay = getCustomerYearPayments(cust, yr);
+      const bill = yrPay[monthIdx] || { status: 'unpaid' };
+      const effectiveStatus = normalizeStatus(bill.status);
+      const snap = getMonthBillingSnapshot(cust, bill, yr, monthIdx);
+
+      const paidAmount = effectiveStatus === 'paid'
+        ? snap.netAmount
+        : (effectiveStatus === 'partial' ? Math.max(0, Number(bill.paidAmount || 0)) : 0);
+
+      const remainingNet = effectiveStatus === 'paid'
+        ? 0
+        : (effectiveStatus === 'na' ? 0 : Math.max(0, snap.netAmount - paidAmount));
+
+      document.getElementById('detail-title').textContent = `Rincian ${MONTHS_FULL[monthIdx]} ${yr}`;
+      const bodyEl = document.getElementById('detail-body');
+      const footerEl = document.getElementById('detail-footer');
+
+      let statusBanner = '';
+      if (effectiveStatus === 'paid') {
+        statusBanner = `
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-emerald-800">
+            <i data-lucide="badge-check" class="w-6 h-6 text-emerald-600 shrink-0"></i>
+            <div>
+              <div class="font-bold text-xs">SUDAH BAYAR (LUNAS)</div>
+              <div class="text-[11px] text-emerald-700">${bill.approvedAt || bill.note || 'Tercatat oleh Admin'}</div>
+            </div>
+          </div>
+        `;
+      } else if (effectiveStatus === 'na') {
+        statusBanner = `
+          <div class="p-3 rounded-2xl bg-slate-100 border border-slate-200 flex items-center gap-2.5 text-slate-700">
+            <i data-lucide="minus-circle" class="w-6 h-6 text-slate-500 shrink-0"></i>
+            <div>
+              <div class="font-bold text-xs">BELUM AKTIF (-)</div>
+              <div class="text-[11px] text-slate-500">Belum ada tagihan pada periode ini.</div>
+            </div>
+          </div>
+        `;
+      } else if (effectiveStatus === 'partial') {
+        statusBanner = `
+          <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 flex items-center gap-2.5 text-sky-900">
+            <i data-lucide="coins" class="w-6 h-6 text-sky-600 shrink-0"></i>
+            <div>
+              <div class="font-bold text-xs">DICICIL • SISA ${formatRupiah(remainingNet)}</div>
+              <div class="text-[11px] text-sky-700">Sudah masuk ${formatRupiah(paidAmount)} • Jatuh tempo: ${formatDueDisplay(cust.dueDay)}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        statusBanner = `
+          <div class="p-3 rounded-2xl bg-red-50 border border-red-200 flex items-center gap-2.5 text-ltn-red">
+            <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
+            <div>
+              <div class="font-bold text-xs">BELUM DIBAYAR</div>
+              <div class="text-[11px] text-red-600">Jatuh tempo: ${formatDueDisplay(cust.dueDay)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const installmentRows = effectiveStatus === 'partial'
+        ? `
+          <div class="flex justify-between"><span class="text-sky-700 font-medium">Sudah Dicicil</span><span class="font-bold text-sky-700">- ${formatRupiah(paidAmount)}</span></div>
+          <div class="flex justify-between"><span class="text-ltn-red font-bold">Tagihan Bersih (Sisa)</span><span class="font-extrabold text-ltn-red">${formatRupiah(remainingNet)}</span></div>
+        `
+        : `
+          <div class="flex justify-between"><span class="text-slate-700 font-bold">Tagihan Bersih</span><span class="font-extrabold text-ltn-navy">${formatRupiah(remainingNet)}</span></div>
+        `;
+
+      footerEl.innerHTML = `<button onclick="closeDetailModal()" class="w-full py-3 rounded-xl bg-ltn-navy text-white font-semibold text-xs">Tutup Rincian</button>`;
+
+      bodyEl.innerHTML = `
+        ${statusBanner}
+        <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-2">
+          <div class="flex justify-between"><span class="text-slate-400">Nama Pelanggan</span><span class="font-bold text-ltn-dark">${cust.name}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Daerah / Wilayah</span><span class="font-medium text-slate-700">${cust.area}</span></div>
+          <div class="flex justify-between gap-3"><span class="text-slate-400 shrink-0">Alamat</span><span class="font-medium text-slate-700 text-right">${cust.address}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Jatuh Tempo</span><span class="font-semibold text-ltn-orange">${formatDueDisplay(cust.dueDay)}</span></div>
+          <div class="border-t border-slate-200/70 pt-2 flex justify-between"><span class="text-slate-400">Nominal Dasar</span><span class="font-medium text-slate-700">${formatRupiah(snap.basePrice)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Diskon Bulan Ini</span><span class="font-semibold text-emerald-600">- ${formatRupiah(snap.appliedDiscount)}</span></div>
+          ${installmentRows}
+          <div class="border-t border-slate-200/70 pt-2 flex justify-between"><span class="text-slate-400">Metode Bayar</span><span class="font-semibold text-slate-700">${bill.method || '-'}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Tanggal Catatan</span><span class="font-medium text-slate-700">${bill.updatedAt || bill.paidAt || '-'}</span></div>
+        </div>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-ltn-red text-white',
+        info: 'bg-ltn-navy text-white'
+      };
+
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center justify-between gap-2 animate-fade-in pointer-events-auto`;
+      toast.innerHTML = `<span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
